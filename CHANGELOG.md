@@ -3,7 +3,16 @@
 本仓库（qq-bridge-enhanced）基于上游 [Derpyu520/qq-bridge](https://github.com/Derpyu520/qq-bridge) `v0.2.0-r3`。
 上游更早的版本历史见 [docs/guides/DSH_020_ADAPTATION.md](docs/guides/DSH_020_ADAPTATION.md) 与上游 Release 页面。
 
-## 未发布
+## v1.1.3 —— 2026-12-13
+
+**撤回、QQ 空间与账号门面、云语音**（合入 PR #4，全部默认关闭）、**DSH 401 时说清楚原因**、**适配 DSH 0.2.2**。
+发布说明：[docs/release/RELEASE_NOTES_v1.1.3.md](docs/release/RELEASE_NOTES_v1.1.3.md)。
+
+### 升级注意（从 v1.1.2）
+- 沿用 `config.json`、`state/`、`interface-platform/state/`；执行 `npm ci`，重启控制中心。
+- **要重启一次 DSH**：新的 MCP 工具（撤回、空间、签名、语音等）由 DSH 启动的 MCP 服务注册；守卫名单和凭据保护（`plugins/qq-agent-presets/`）也是 DSH 重启后才生效。preset 定义没变，不需要重跑 `setup-dsh.mjs`。
+- 新功能全部默认关闭，不打开就和 v1.1.2 的行为一样。打开后，已有的会话可能要重建才看得到新工具。
+- 新状态文件 `state/account-quota.json`、`state/account-history.json`、`state/account-writer-session.json` 用到时自动创建。
 
 ### 新功能：撤回、QQ 空间与账号门面、云语音（合入 PR #4，感谢 @qjjer；全部默认关闭）
 - 合入了 PR #4 的原始提交，并在上面按项目的安全约定重做：

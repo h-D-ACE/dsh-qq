@@ -1,6 +1,6 @@
 # QQ ↔ DeepSeek Harness 桥接
 
-**支持系统：Windows · macOS · Linux**（qq-bridge-enhanced v1.1.2 · 仓库 <https://github.com/h-D-ACE/dsh-qq>）
+**支持系统：Windows · macOS · Linux**（qq-bridge-enhanced v1.1.3 · 仓库 <https://github.com/h-D-ACE/dsh-qq>）
 
 **English**: [README.en.md](README.en.md) | **中文**: [README.md](README.md)
 
@@ -14,7 +14,7 @@
 
 ---
 
-## 🆕 增强版（qq-bridge-enhanced v1.1.2）—— 支持 Windows、macOS、Linux
+## 🆕 增强版（qq-bridge-enhanced v1.1.3）—— 支持 Windows、macOS、Linux
 
 > 本仓库（<https://github.com/h-D-ACE/dsh-qq>）是 [Derpyu520/qq-bridge](https://github.com/Derpyu520/qq-bridge) v0.2.0-r3 的二次开发版本（来源与授权见 [NOTICE.md](NOTICE.md)），已合并上游 r4 的修复。
 > 原版的全部功能（消息桥接、多群白名单、reserved2 二代仿真、QQ 自主工具、人格、控制台、安全守卫、令牌统计、MCP、SnowLuma 健康检查）保持不变；
@@ -44,6 +44,8 @@
 | 易用性（v1.1.1） | 定时静默可选「只在被 @ 或私聊时唤醒」；控制台「恢复默认人格」（改过的先备份）；总览页直接改发言上限、看被拦了几次；一键让 AI 看图补表情说明 | [SILENCE.md](docs/guides/SILENCE.md) |
 | 按会话设置人格卡（v1.1.2） | 每个群 / 私聊可以单独用一张卡或不挂卡，没单独设置的跟随全局；管理员在 QQ 里发 `/role 名字` / `/role off` / `/role default` 只改当前会话；换卡只唤醒卡真的变了的会话 | [roles/README.md](roles/README.md) |
 | 断线补收（v1.1.2） | 电脑睡眠、NapCat 重启等导致和 QQ 断开过，恢复后用历史消息接口补收错过的消息（带原始时间，AI 知道是迟到的）；补收到的命令和确认码一律不执行；拉取失败会重试 | [CONFIGURATION.md](docs/guides/CONFIGURATION.md) |
+| 撤回、QQ 空间与账号门面（v1.1.3） | 默认关闭。只在管理员私聊里能用：撤回自己发的消息；发 / 删 / 读说说、点赞、评论，改签名、昵称、在线状态。发出去之前先私聊管理员预览，回确认码才执行；评论确认后再等 120 秒可撤销；每日上限、操作记录、签名昵称一键改回 | [CONFIGURATION.md](docs/guides/CONFIGURATION.md) |
+| 云语音（v1.1.3） | 默认关闭。文字先过敏感信息检查再合成语音发出；⚠️ 要念的文字会发给微软的服务器 | [CONFIGURATION.md](docs/guides/CONFIGURATION.md) |
 | 引用合并转发（v1.0.3） | 引用一条较早的合并转发时不再卡住整条消息；AI 能打开引用里的转发（含嵌套），读取结果缓存 | [CHANGELOG.md](CHANGELOG.md) |
 | DSH 0.2.1 / 0.2.2 | 兼容 DSH 0.2.0-rc.2、0.2.1 与 0.2.2（v1.1.2 在 0.2.1-rc.2 桌面版上实测，0.2.1-rc.3、0.2.2-rc.3 桌面版已复核）；0.2.1 桌面版的随机端口自动识别、DSH 重启后自动跟上 | [DSH_020_ADAPTATION.md](docs/guides/DSH_020_ADAPTATION.md) |
 
@@ -91,7 +93,7 @@ NapCat 要在它的 WebUI 里开启 WebSocket 服务端 `127.0.0.1:3001`）。�
 
 ---
 
-> ⚠️ **当前版本 `v1.1.2`，适配 DSH 0.2.0-rc.2、0.2.1 与 0.2.2**（0.2.1-rc.2 桌面版上实测，0.2.1-rc.3、0.2.2-rc.3 桌面版已复核；协议面逐项核对：`npm run verify:adaptation`）。
+> ⚠️ **当前版本 `v1.1.3`，适配 DSH 0.2.0-rc.2、0.2.1 与 0.2.2**（0.2.1-rc.2 桌面版上实测，0.2.1-rc.3、0.2.2-rc.3 桌面版已复核；协议面逐项核对：`npm run verify:adaptation`）。
 > 鉴权用 `~/.dsh` 里持久化的浏览器会话签名密钥**离线铸造 Cookie**（DSH 0.1.7 起进程启动 token 只存在于内存、不再落盘）；
 > agent preset 是 `@deepseek-ai/dsh-agent-preset` Cordis 行（由 `setup-dsh.mjs` 写入，旧的 `~/.dsh/.agent-presets/` 目录机制已废）。
 > DSH 0.2.0 时的适配改动（会话待处理队列解析、QQ 安全守卫的工具名单对账等）见 [docs/guides/DSH_020_ADAPTATION.md](docs/guides/DSH_020_ADAPTATION.md)。
