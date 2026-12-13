@@ -31,12 +31,19 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { dshModulesDir } from './dsh-modules.mjs';
-import { discoverDshSessionCookie, NodeApiClient, unwrap } from '../src/dsh-client.js';
+import { discoverDshSessionCookie, NodeApiClient, unwrap, resolveDshHome } from '../src/dsh-client.js';
+import { resolveDshBaseUrl } from '../src/lib/dsh-endpoint.mjs';
 
 const ROOT = process.cwd();
 const DSH_MODULES = dshModulesDir();
-const DSH_HOME = path.join(os.homedir(), '.dsh');
-const BASE = process.env.DSH_BASE_URL || 'http://127.0.0.1:3080';
+// 数据目录、profile、地址都按桥接同样的规则自动识别（0.2.2 复核时发现这里写死了
+// ~/.dsh、profiles/web 和 3080：桌面版的 profile 叫 desktop、端口是随机的，照旧写法直接报错）。
+const DSH_HOME = resolveDshHome();
+const PROFILE = process.env.DSH_PROFILE
+  || (fs.existsSync(path.join(DSH_HOME, 'profiles', 'desktop', 'cordis.patch.yml')) ? 'desktop' : 'web');
+const profileFile = (...p) => path.join(DSH_HOME, 'profiles', PROFILE, ...p);
+const BASE = process.env.DSH_BASE_URL || (await resolveDshBaseUrl('')).url;
+console.log(`DSH 数据目录：${DSH_HOME}；profile：${PROFILE}；地址：${BASE}`);
 
 let pass = 0, fail = 0;
 const results = [];
@@ -66,7 +73,10 @@ for (const p of ['qq-chat', 'qq-chat-v2']) {
   let schemaOk = false;
   try { persona.Config(row.config); schemaOk = true; } catch {}
   check(`preset ${p}: persona.config 通过 DSH schema`, schemaOk);
-  check(`preset ${p}: 保留 {{model}} / {{cwd}} 变量`, /\{\{model\}\}/.test(row.config.prefix) && /\{\{cwd\}\}/.test(row.config.suffix ?? ''));
+  // DSH 0.2.1 起提示词变量只剩 provider / model：suffix 里再写 {{cwd}} 会让每一轮报 unknown prompt variable，
+  // 所以 preset 不再覆盖 suffix（见 agent.cordis.yml 的注释）。这里改为钉住「有 {{model}}、没有 {{cwd}}」。
+  check(`preset ${p}: prefix 保留 {{model}}，且不使用 0.2.1 起不存在的 {{cwd}}`,
+    /\{\{model\}\}/.test(row.config.prefix) && !/\{\{cwd\}\}/.test(`${row.config.prefix}\n${row.config.suffix ?? ''}`));
 }
 
 // ── 2. 部署侧：DSH 0.1.7 的 preset 机制 ──────────────────────────────────────
@@ -107,7 +117,15 @@ const guardCode = guard
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .split(/\r?\n/).map((l) => l.replace(/\/\/.*$/, '')).join('\n');
 check('守卫：非法工具名 fail-closed（不接受裸 return 放行）', !/typeof name !== 'string'[^\n]*\)\s*return\s*$/m.test(guardCode));
-check('守卫：不额外放行 web_search/web_fetch', !/'(?:web_search|web_fetch)'/.test(guardCode));
+// v0.3.0 起守卫源码里合法地出现 web_search / web_fetch（L1 只读 Agent 的 READONLY_AGENT_TOOLS），
+// 所以不再按源码文本查，改为直接调用守卫：默认 profile（QQ 群友会话）必须拒绝这两个工具。
+{
+  const g = await import(pathToFileURL(canonicalGuardPath).href);
+  let fn = null;
+  g.apply({ tools: { restrict() {}, guard(f) { fn = f; } } });
+  check('守卫：QQ 群友会话不放行 web_search/web_fetch', typeof fn === 'function'
+    && ['web_search', 'web_fetch'].every((name) => typeof fn({ name }) === 'string'));
+}
 check('守卫：拒绝 0.1.7 已删除的 cordis 旧工具名（避免静默失效）', !/cordis_(?:define|undefine|run|stop)/.test(guardCode));
 
 // 0.2.0 工具面重新对账的结果（扫描器与守卫必须一致）。
@@ -131,16 +149,17 @@ check('守卫已覆盖 0.2.0 新增的危险工具名', missingFromGuard.length 
 // 而守卫逐个 try/catch 只打日志 ⇒ 拼错的名字 = 静默 no-op。
 // 扫描器（scripts/scan-dsh-tool-names.mjs）与 test-preset-local-tools.mjs 共用
 // scripts/dsh-tool-names.mjs 这一份抽取实现，所以这里直接复用，不会出现两套口径。
-const { collectDshToolNames } = await import(pathToFileURL(path.join(ROOT, 'scripts/dsh-tool-names.mjs')).href);
+const { collectDshToolNames, toolNameMayBeAbsent } = await import(pathToFileURL(path.join(ROOT, 'scripts/dsh-tool-names.mjs')).href);
 const scanned = collectDshToolNames();
 if (scanned.names.size === 0) {
   skip('守卫名单与 DSH 真实工具名对账', '未扫到任何 DSH 包（DSH 未安装？）');
 } else {
-  const fabricated = [...guardNames].filter((n) => !n.startsWith('dev_') && !scanned.names.has(n));
+  // dev_*、可选 bundle、只在部分受支持版本里存在的名字不算假名（判定与 test-preset-local-tools.mjs 共用）
+  const fabricated = [...guardNames].filter((n) => !toolNameMayBeAbsent(n) && !scanned.names.has(n));
   check('守卫名单无拼错的假名（restrict 不会静默失效）', fabricated.length === 0, fabricated.join(', ') || `扫过 ${scanned.packages.length} 个包`);
 }
 
-const patch = fs.readFileSync(path.join(DSH_HOME, 'profiles/web/cordis.patch.yml'), 'utf8');
+const patch = fs.readFileSync(profileFile('cordis.patch.yml'), 'utf8');
 const patchDoc = yaml.load(patch);
 const mcpIds = patchDoc.filter((e) => e?.insert).flatMap((e) => e.insert.map((x) => x.id));
 check('profile patch 含 3 个 MCP 且无重复', mcpIds.length === 3 && new Set(mcpIds).size === 3, mcpIds.join(', '));
@@ -151,10 +170,10 @@ check('mcp 路径指向本仓库', mcpIds.every((id) => {
   return String(e.config.args[0]).includes('qq-bridge');
 }));
 
-const pkg = JSON.parse(fs.readFileSync(path.join(DSH_HOME, 'profiles/web/package.json'), 'utf8'));
+const pkg = JSON.parse(fs.readFileSync(profileFile('package.json'), 'utf8'));
 check('profile bundles 含 qq-mode-console', pkg.dsh.profile.bundles.includes('qq-mode-console'));
 check('qq-mode-console link 依赖已注册', String(pkg.dependencies['qq-mode-console'] ?? '').startsWith('link:'));
-check('qq-mode-console 已 link 进 node_modules', fs.existsSync(path.join(DSH_HOME, 'profiles/web/node_modules/qq-mode-console')));
+check('qq-mode-console 已 link 进 node_modules', fs.existsSync(profileFile('node_modules', 'qq-mode-console')));
 
 // ── 3. 仓库配置：模型 ───────────────────────────────────────────────────────
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
@@ -181,7 +200,9 @@ check('bridge.js 含 preset 清单/默认 preset 解析', bridgeSrc.includes('re
 check('preset 解析带 strict 开关', /resolvePresetName\(name, \{ strict = false \} = \{\}\)/.test(bridgeCode));
 check('非 closed-agent 模式以 strict 解析 preset', /resolvePresetName\(wanted, \{ strict: true \}\)/.test(bridgeCode));
 check('群聊模式缺少 preset 时拒绝建会话（fail-closed）', /strictPreset && !preset/.test(bridgeCode));
-check('群聊模式不再重试「无 preset」建会话', /strictPreset \? \[true\] : \[true, false\]/.test(bridgeCode));
+// 现在的实现更严：任何模式都不再回退到「无 preset」（allowNoPresetFallback = false）。两种写法都算通过。
+check('群聊模式不再重试「无 preset」建会话',
+  /strictPreset \? \[true\] : \[true, false\]/.test(bridgeCode) || /const allowNoPresetFallback = false;/.test(bridgeCode));
 
 // ── 3b. 版本身份一致性 ──────────────────────────────────────────────────────
 // v0.1.5 曾带着自称 0.1.2-alpha.1 的 package-lock.json 发布出去（package.json 却是
@@ -277,10 +298,14 @@ try {
   const created = unwrap(await api.sessions.create({ cwd: probeDir, agentPreset: 'qq-chat-v2' }), 'session.create');
   probeSessionId = created.sessionId;
   check('session/create 挂 qq-chat-v2 preset 成功', typeof probeSessionId === 'string' && probeSessionId.length > 0, probeSessionId);
+  // 模型来源按 DSH 自己的默认值取：API key 用户是 deepseek-official，桌面版账号登录是 deepseek-account。
+  // （写死 deepseek-official 时，账号登录的机器会报 session/model-unavailable，那是脚本的问题不是 DSH 的。）
+  const catalogDefault = (await api.callUnary('session/modelCatalog', {}))?.result?.value?.default ?? {};
+  const provider = catalogDefault.provider || 'deepseek-official';
   unwrap(await api.sessions.selectModel({
-    sessionId: probeSessionId, provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: 'max'
+    sessionId: probeSessionId, provider, model: 'deepseek-flash', reasoningEffort: 'max'
   }), 'session.selectModel');
-  check('session/selectModel(deepseek-flash) 被接受', true);
+  check('session/selectModel(deepseek-flash) 被接受', true, provider);
 
   const projections = await api.callUnary('session/projections', { sessionId: probeSessionId });
   check('session/projections 一元 RPC 可用', projections.result?.ok === true,

@@ -65,10 +65,28 @@ export function pathArgs(args) {
   return out
 }
 
+/**
+ * DSH 0.2.2 新增的 `apply_patch`（dsh-tool-fs）：路径不在独立参数里，而是写在补丁正文
+ * `input` 的指令行里（`*** Add File: p` / `*** Update File: p` / `*** Delete File: p` / `*** Move to: p`）。
+ * 只看参数名的 pathArgs 收不到这些路径，所以单独解析。
+ */
+export function patchPaths(args) {
+  let a = args
+  if (typeof a === 'string') { try { a = JSON.parse(a) } catch { a = { input: a } } }
+  const text = a && typeof a === 'object' ? a.input : undefined
+  if (typeof text !== 'string') return []
+  const out = []
+  for (const line of text.split(/\r?\n/)) {
+    const m = /^\*\*\*\s*(?:Add File|Update File|Delete File|Move to)\s*:\s*(.+?)\s*$/i.exec(line)
+    if (m) out.push(m[1])
+  }
+  return out
+}
+
 /** 文件工具调用是否触碰受保护内容。返回拒绝理由或 undefined。 */
 export function protectedFileReason(exec) {
   const args = exec?.arguments ?? exec?.input ?? exec?.args
-  for (const p of pathArgs(args)) {
+  for (const p of [...pathArgs(args), ...patchPaths(args)]) {
     if (touchesProtected(p)) return `路径「${p}」属于桥接/DSH 的凭据或管理状态，运维 Agent 不允许通过文件工具访问`
   }
   return undefined

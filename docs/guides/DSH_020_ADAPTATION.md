@@ -604,3 +604,43 @@ Bing **RSS** 仅作兜底；5 分钟查询缓存；空结果显式 `note`。安�
 
 - npm 上已经有 0.2.1-rc.4 / rc.5，没有核对。
 - 命令行版 rc.3 没有实测（它和桌面版用同一批包）。
+
+## 附：DSH 0.2.2-rc.3 复核（2026-11-18）
+
+结论：**桥接本身不需要改**，DSH 桌面版从 0.2.1-rc.3 自动更新到 0.2.2-rc.3 后，桥接没有重启就按新的随机端口自己跟上了。
+这一轮补了守卫名单、`apply_patch` 的凭据保护，并修好了在桌面版上跑不通的 `verify:adaptation`。
+
+### 怎么核对的
+
+- 对比两版的 `@deepseek-ai/*` 包（0.2.1-rc.3 取自 npm，0.2.2-rc.3 取自桌面版 `app.asar`）：新增 41 个包、删除 8 个。
+  服务端改动较多，但建会话、选模型、`qq-mode` 设置、权限预设、MCP 这些桥接依赖的接口都照常可用（见下面的实测）。
+- `scripts/scan-dsh-tool-names.mjs` 对两版双向求差：
+  - **新增 8 个工具名**：`apply_patch`（dsh-tool-fs）、`office_render` / `office_convert` / `office_recalculate`（dsh-tool-office）、
+    `schedule_edit` / `schedule_view`（dsh-schedule）、`user_terminal_list` / `user_terminal_read`（dsh-terminal-panel）；
+  - **消失 3 个**：`spawn_teammate`、`schedule_update`、`schedule_delete`。
+- 新工具挂在哪：`dsh-tool-office` 只在 DSH 自带的 standard / ptc preset 里；`dsh-terminal-panel` 和电脑操控（`dsh-cua-bundle`）是可选 bundle，
+  默认 profile 不启用；`apply_patch` 和 write / edit 同包，只有挂了 dsh-tool-fs 的 preset 才有。**QQ 群聊 / 私聊会话（qq-chat、qq-chat-v2）都拿不到**，
+  守卫的执行期白名单本来也会拒绝。
+- 运行中的 0.2.2-rc.3：`npm run verify:adaptation` 76/76 通过（`session/create` 挂 qq-chat-v2、`selectModel`、`stopSessionWork`、事件流、`qq-mode` 读写都正常）。
+  模型目录默认仍是 `deepseek-account / deepseek-flash`（显示名改为 DeepSeek-V4.1-Flash），推理强度多了 `off`，不影响桥接。
+- `npm run test:audit` 73/74（另用 `DSH_INSTALL_MODULES` 指向 0.2.2-rc.3 的包再跑一遍，结果相同）；没过的 `test-console-encoding.mjs` 只在 Windows 上能通过。
+
+### 这一轮改了什么
+
+- **守卫名单**（`plugins/qq-agent-presets/qq-tool-restrict.mjs`）：补上新增的 8 个名字，以及同一个可选终端 bundle 里早就存在的 `terminal_*`（能往终端里发命令）。
+  消失的名字**保留**（仍支持 0.2.0 / 0.2.1）；`scripts/dsh-tool-names.mjs` 新增 `toolNameMayBeAbsent()`，记下哪些名字只在部分受支持版本里存在，
+  `test-preset-local-tools.mjs` 和 `verify:adaptation` 共用这份判定。顺带发现：`subagent_codex` / `subagent_claude_code` 从 0.2.1 起就不在 DSH 里了，
+  以前没报出来，是因为这条测试在没装 DSH 包的机器上会跳过。
+- **`apply_patch` 的凭据保护**：它的路径写在补丁正文里（`*** Update File: …` 等），只看参数名的检查收不到。`protected-paths.mjs` 新增 `patchPaths()`，
+  运维 Agent 的守卫和审批闸门都把 `apply_patch` 当文件工具处理：碰到桥接 / DSH 凭据直接拒绝。L2 下它**仍要审批**（一次能改、删、移多个文件，比 write 保守）。
+- **`verify:adaptation`**：数据目录、profile（桌面版是 `desktop`，不是 `web`）、DSH 地址（随机端口）、模型来源（账号登录是 `deepseek-account`）改为自动识别；
+  三条早已过时的检查改成按实际意图检查（`{{cwd}}` 在 0.2.1 起本来就不能用；守卫里合法地出现了 L1 的 `web_search`；建会话现在从不回退到无 preset）。
+
+### 生效方式
+
+守卫和审批闸门是 DSH 通过链接直接加载的，**重启 DSH 后才生效**；bundle patch 没有变化（`build-agent-preset-patches.mjs` 显示均已是最新）。
+
+### 没覆盖的
+
+- 桌面版的包在 `app.asar` 里，`verify:adaptation` 和工具名扫描需要先解开 asar，再用 `DSH_INSTALL_MODULES` 指过去。
+- npm 上已经有 0.2.2-rc.4，没有核对；Windows 桌面版 0.2.2 没有实机核对。

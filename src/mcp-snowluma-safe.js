@@ -1843,7 +1843,7 @@ if (cfg.socialV2?.tools?.qzoneComment === true) {
 if (cfg.socialV2?.tools?.setSignature === true) {
   server.tool(
     'qq_set_signature',
-    '修改自己的 QQ 个性签名（所有好友和群友都看得到）。只在管理员本人私聊里可用，一天别改太多次。' + CONFIRM_NOTE,
+    '修改自己的 QQ 个性签名（所有好友和群友都看得到；QQ 还会把新签名自动同步成一条好友可见的说说）。只在管理员本人私聊里可用，一天别改太多次。' + CONFIRM_NOTE,
     { key: z.string().describe(ACCOUNT_KEY_DESC), token: z.string().describe('会话令牌'), signature: z.string().describe('新签名，最多 80 字') },
     async ({ key, token, signature }) => accountCall(key, token, 'signature', { signature })
   );

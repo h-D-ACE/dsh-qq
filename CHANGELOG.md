@@ -19,7 +19,11 @@
 - 新模块 `src/owner-account.js`；重写 `src/tts-cloud.js`；新状态文件 `state/account-quota.json`、`state/account-history.json`、`state/account-writer-session.json`。
 - 控制台「二代仿真」：工具开关新增 10 项；新增「账号门面操作」卡片（两组确认开关、门面人格、每日上限、评论等待秒数、操作记录与改回）。配置见 `CONFIGURATION.md`。
 - 对照 NapCat 源码核对了动作名和参数，并修正一处原 PR 的错误：`ugc_right=128` 是「部分好友**不可见**」，原 PR 写成了「指定人可见」，意思正好相反；补上 64「仅自己可见」。
-- 发说说、删说说、签名、昵称、在线状态、正在输入在 NapCat 4.18.38 上就有；读说说 / 读动态 / 点赞 / 评论要更新版的 NapCat（上游 main 已有）。SnowLuma 不一定支持。
+- 发说说、删说说、签名、昵称、在线状态、正在输入在 NapCat 4.18.38 上就有；读说说 / 读动态 / 点赞 / 评论要 NapCat 4.18.42 或更新。SnowLuma v2.3.4 的这些接口和参数已对照源码核对（尚未实测）。
+- 实测（macOS + NapCat 4.18.42）：发说说、看列表、点赞、评论（含 120 秒等待）、改签名、撤回、删说说均正常。实测中发现并修正：
+  - 原签名为空时控制台「改回」报「签名不能为空」：改回空签名现在是合法的恢复；昵称原本为空时不提供改回。
+  - 「部分好友可见 / 不可见」的确认预览没写是哪些人：现在列出 QQ 号（超过 5 个写「等 N 人」）。「仅对我可见」AI 会选 16 + 管理员 QQ，这是对的（64 是只有机器人自己能看）。
+  - **改签名时 QQ 会把新签名自动同步成一条好友可见的说说**（QQ 自己的行为，NapCat 的接口没有关掉同步的参数，改回签名也不会删掉它）：确认预览、工具说明和配置文档里都加了提示，不想要就去空间手动删。
 - 新测试 `scripts/test-owner-account.mjs`（已接入 `test:audit`）；`test-sticker-describe.mjs` 放宽了一处正则（学习会话集合多了写作会话）。
 
 ### 改进：DSH 401 时说清楚原因（来自 issue）
@@ -31,6 +35,12 @@
 ### 文档
 - `DSH_SETUP.md`「常见问题」重写「DSH 一直 401」一条：原因、`DSH_HOME` 的设法（Windows / macOS / Linux）、要重跑 `setup-dsh.mjs`、自己验证时要用 POST（GET 得到 404 是正常的）；`DSH_DEPLOYMENT.md` 排查表同步。
 - DSH 桌面版 0.2.1-rc.3 复核：不需要改代码，记录见 [DSH_020_ADAPTATION.md](docs/guides/DSH_020_ADAPTATION.md)「附：DSH 0.2.1-rc.3 复核」。
+
+### DSH 0.2.2-rc.3 复核
+- 桥接不用改，DSH 更新后自动按新端口跟上；`verify:adaptation` 76/76。记录见 [DSH_020_ADAPTATION.md](docs/guides/DSH_020_ADAPTATION.md)「附：DSH 0.2.2-rc.3 复核」。
+- 守卫名单补上 0.2.2 新增的 8 个工具名和可选终端 bundle 的 `terminal_*`；已消失的旧名字保留（仍支持 0.2.0 / 0.2.1），新增 `toolNameMayBeAbsent()` 统一判定哪些名字可以不在已装 DSH 里。
+- 运维 Agent（L2/L3）：新的 `apply_patch` 纳入凭据保护（路径从补丁正文里解析），碰桥接 / DSH 凭据直接拒绝；L2 下仍要审批。重启 DSH 后生效。
+- `verify:adaptation` 在桌面版上能跑了：数据目录、profile、端口、模型来源自动识别；三条过时的检查改为按实际意图检查。
 
 ## v1.1.2 —— 2026-10-29
 

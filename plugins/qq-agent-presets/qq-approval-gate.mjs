@@ -20,16 +20,18 @@ export const name = 'qq-approval-gate'
 export const inject = ['tools']
 
 export const READ_TOOLS = Object.freeze(['read', 'read_image', 'glob', 'grep', 'web_search', 'web_fetch', 'todo_write', 'ask_user_question', 'job_list', 'job_output'])
-const FILE_TOOLS = new Set(['read', 'read_image', 'glob', 'grep', 'write', 'edit', 'str_replace_editor'])
+// apply_patch：DSH 0.2.2 起 dsh-tool-fs 新增的多文件补丁工具，和 write / edit 同一类（路径写在补丁正文里）
+const FILE_TOOLS = new Set(['read', 'read_image', 'glob', 'grep', 'write', 'edit', 'str_replace_editor', 'apply_patch'])
 const SAFE_PREFIXES = ['mcp__snowluma__', 'mcp__snowluma-host__', 'mcp__web-search-safe__']
 export const DENY_TOOLS = Object.freeze([
   'subagent', 'subagent_fork', 'subagent_codex', 'subagent_claude_code', 'list_subagent_models',
   'send_message', 'interrupt_agent', 'list_agents', 'spawn_teammate',
   'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update',
   'workflow', 'ralph', 'plugin_manager', 'load_workspace_dependencies',
-  'schedule_create', 'schedule_update', 'schedule_delete', 'schedule_list',
+  'schedule_create', 'schedule_update', 'schedule_delete', 'schedule_list', 'schedule_edit', 'schedule_view',
   'cordis_inspect_list', 'cordis_inspect_query', 'read_mcp_resource', 'list_mcp_resources', 'list_mcp_resource_templates',
 ])
+// apply_patch 故意不在这里：一次能改多个文件、还能删除和移动，L2 下仍要 owner 审批（比 write 保守）
 const L2_ALLOWED_MUTATIONS = new Set(['write', 'edit', 'str_replace_editor'])
 
 function summarize(exec) {

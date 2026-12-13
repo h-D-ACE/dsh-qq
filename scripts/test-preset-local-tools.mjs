@@ -24,7 +24,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pathToFileURL } from 'node:url';
-import { collectDshToolNames as collectDshToolNamesShared } from './dsh-tool-names.mjs';
+import { collectDshToolNames as collectDshToolNamesShared, toolNameMayBeAbsent } from './dsh-tool-names.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PRESETS_DIR = path.join(ROOT, 'dsh', 'agent-presets');
@@ -78,6 +78,12 @@ const LOCAL_EXECUTION_TOOLS = [
   'spawn_teammate', 'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update',
   'plugin_manager',
   'schedule_create', 'schedule_list', 'schedule_update', 'schedule_delete',
+  // 0.2.2 新增对账（判定见 qq-tool-restrict.mjs 的注释）
+  'apply_patch',
+  'office_render', 'office_convert', 'office_recalculate',
+  'schedule_edit', 'schedule_view',
+  'user_terminal_list', 'user_terminal_read',
+  'terminal_open', 'terminal_send', 'terminal_read', 'terminal_list', 'terminal_signal', 'terminal_close',
 ];
 
 /**
@@ -98,14 +104,8 @@ function collectDshToolNames() {
   try { ({ names } = collectDshToolNamesShared()); } catch { return null; }
   return names.size === 0 ? null : new Set(names.keys());
 }
-/**
- * 不在 npm 版 DSH 里、只存在于**可选第三方 bundle** 的工具名：在装了该 bundle 的机器上真实存在，
- * 所以守卫必须继续 restrict 它们；在没装的机器上找不到属于正常情况，不算拼错的假名。
- *   dsh-plugin-guard（web profile 的可选 bundle）→ dsh_snapshot / dsh_rollback / incident_resolved
- */
-const OPTIONAL_BUNDLE_TOOL_NAMES = new Set(['dsh_snapshot', 'dsh_rollback', 'incident_resolved']);
-/** 允许出现在名单里、但不属于"本地执行"语义的名字（开发/注入器）。 */
-const DEV_TOOL_PREFIX = /^dev_/;
+// dev_*（注入器）、可选 bundle、只在部分受支持版本里存在的名字：判定在 scripts/dsh-tool-names.mjs
+// 的 toolNameMayBeAbsent()（与 verify-dsh-020-adaptation.mjs 共用）。
 
 /** 允许出现的 MCP 命名空间前缀（QQ 动作面）。 */
 const EXPECTED_SAFE_PREFIXES = [
@@ -218,7 +218,7 @@ test('守卫名单里的每个名字都是 DSH 真实注册的工具（防拼错
     const { dir } = readPreset(id);
     const mod = await import(pathToFileURL(path.join(dir, 'qq-tool-restrict.mjs')).href);
     const fabricated = mod.RESTRICTED_TOOL_NAMES
-      .filter((n) => !DEV_TOOL_PREFIX.test(n) && !OPTIONAL_BUNDLE_TOOL_NAMES.has(n) && !dshNames.has(n));
+      .filter((n) => !toolNameMayBeAbsent(n) && !dshNames.has(n));
     assert.deepEqual(fabricated, [],
       `${id}: 以下名字在 DSH 已安装的工具包里找不到 ⇒ restrict 会抛错并被吞掉，`
       + `限制静默失效：${fabricated.join(', ')}`);

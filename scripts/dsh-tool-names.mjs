@@ -128,3 +128,25 @@ export const DANGER_TOOL_RE = /(pwsh|bash|shell|exec|spawn|process|terminal|pty|
 
 /** 明确无害、允许出现在仿真会话 schema 里的模型侧工具。 */
 export const SAFE_MODEL_TOOLS = new Set(['ask_user_question', 'todo_write']);
+
+/**
+ * 守卫名单里允许「在当前装的 DSH 里找不到」的名字（不算拼错的假名）。
+ * test-preset-local-tools.mjs 与 verify-dsh-020-adaptation.mjs 共用这一份，口径不会漂移。
+ *
+ * 可选第三方 bundle：没装该 bundle 时找不到属于正常。
+ *   dsh-plugin-guard（web profile 的可选 bundle）→ dsh_snapshot / dsh_rollback / incident_resolved
+ */
+export const OPTIONAL_BUNDLE_TOOL_NAMES = new Set(['dsh_snapshot', 'dsh_rollback', 'incident_resolved']);
+/**
+ * 只在**较旧但仍支持**的 DSH 版本里存在：装着新版时找不到属于正常；装着旧版时是真名字，必须继续 restrict。
+ * 不再支持对应版本时，再从守卫里删掉。
+ *   0.2.0 有、0.2.1 起没有：subagent_codex / subagent_claude_code
+ *   0.2.1 及以前有、0.2.2 起没有：spawn_teammate / schedule_update / schedule_delete
+ */
+export const OLDER_VERSION_TOOL_NAMES = new Set(['subagent_codex', 'subagent_claude_code', 'spawn_teammate', 'schedule_update', 'schedule_delete']);
+/** 0.2.2 起才有：装着 0.2.0 / 0.2.1 时找不到属于正常。 */
+export const NEWER_VERSION_TOOL_NAMES = new Set(['apply_patch', 'office_render', 'office_convert', 'office_recalculate', 'schedule_edit', 'schedule_view', 'user_terminal_list', 'user_terminal_read']);
+/** 这个名字不在已装 DSH 里时，是否属于可以接受的情况（而不是拼错）。 */
+export function toolNameMayBeAbsent(name) {
+  return /^dev_/.test(name) || OPTIONAL_BUNDLE_TOOL_NAMES.has(name) || OLDER_VERSION_TOOL_NAMES.has(name) || NEWER_VERSION_TOOL_NAMES.has(name);
+}

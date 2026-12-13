@@ -40,7 +40,7 @@ QQ friends/groups become DSH conversations, and agent replies (including questio
 
 ## Deployment (no-window launchers)
 
-You need: Node.js ≥ 22.13; the DSH desktop app or CLI (0.2.0-rc.2 / 0.2.1) with a model account configured inside DSH; and a QQ backend that **you** install and log in to —
+You need: Node.js ≥ 22.13; the DSH desktop app or CLI (0.2.0-rc.2 / 0.2.1 / 0.2.2) with a model account configured inside DSH; and a QQ backend that **you** install and log in to —
 **Windows**: SnowLuma (full build) or NapCat.Shell; **macOS**: QQ for Mac + the [NapCat Mac installer](https://github.com/NapNeko/NapCat-Mac-Installer/releases);
 **Linux** (x64 / arm64): SnowLuma 2.x full build (`…-linux-x64.tar.gz` / `…-linux-arm64.tar.gz`, needs the Linux QQ client on the machine) or NapCat;
 NapCat needs a WebSocket server enabled in its WebUI at `127.0.0.1:3001`. This project never downloads or installs a QQ backend.

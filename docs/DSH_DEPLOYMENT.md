@@ -102,7 +102,7 @@ command -v dsh
 
 ```
 npm install -g @deepseek-ai/dsh@0.2.1-rc.2
-dsh --version            # 预期输出包含 0.2.1-rc.2（0.2.0-rc.2 也支持；0.2.1-rc.3 已复核，见 DSH_020_ADAPTATION.md 末尾）
+dsh --version            # 预期输出包含 0.2.1-rc.2（0.2.0-rc.2 也支持；0.2.1-rc.3、0.2.2-rc.3 已复核，见 DSH_020_ADAPTATION.md 末尾）
 dsh web                  # 会占用当前终端窗口，保持它开着；另开一个终端继续
 ```
 

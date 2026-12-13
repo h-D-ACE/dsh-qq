@@ -2061,6 +2061,7 @@ async function main() {
       const at = String(atUserId).trim();
       if (!/^\d+$/.test(at)) throw new Error('atUserId 必须是正整数 QQ 号，且不能为 all');
       segments.push({ type: 'at', data: { qq: at } });
+      segments.push({ type: 'text', data: { text: ' ' } });
     }
     // 在桥接内完成带 DNS 固定、逐跳校验和大小限制的下载；不能把 URL 交给网关重新抓取。
     let image;
@@ -9568,6 +9569,8 @@ async function main() {
       // 只允许正整数 QQ 号，禁止 @all，避免被滥用成 @全体成员
       if (!/^\d+$/.test(at)) throw new Error('atUserId 必须是正整数 QQ 号，且不能为 all');
       segments.push({ type: 'at', data: { qq: at } });
+      // 在段组装处补分隔符，避免上游 trim() 吞掉模型写的前导空格；不自动添加昵称。
+      segments.push({ type: 'text', data: { text: ' ' } });
     }
     const rawMessage = String(message ?? '');
     const hasKnownToken = [...KNOWN_AGENT_TOKENS].some((t) => t && rawMessage.includes(t));

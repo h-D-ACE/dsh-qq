@@ -9,6 +9,21 @@ async function test(name, run) {
   catch (error) { failures++; console.error('FAIL', name, error.message); }
   finally { await h.close(); }
 }
+await test('QQ mention has a real at segment followed by one space without adding a nickname', async (h) => {
+  await h.onebotSend('group', 456, '刚才没看到嘛？', -123, '789');
+  const message = h.calls.http.at(-1).body.message;
+  assert.deepEqual(JSON.parse(JSON.stringify(message)), [
+    { type: 'reply', data: { id: '-123' } },
+    { type: 'at', data: { qq: '789' } },
+    { type: 'text', data: { text: ' ' } },
+    { type: 'text', data: { text: '刚才没看到嘛？' } },
+  ]);
+  await h.onebotSend('group', 456, '普通消息');
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls.http.at(-1).body.message)), [
+    { type: 'text', data: { text: '普通消息' } },
+  ]);
+  await assert.rejects(h.onebotSend('group', 456, '禁止群体提及', null, 'all'));
+});
 await test('closed-agent session is not reused after switching to chat', async (h) => {
   h.setMode('closed-agent'); h.setLevel('L2'); // v0.3.0：closed-agent 必须先经管理通道授权到某个级别
   const privileged = await h.ensureSession('private:123');

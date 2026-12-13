@@ -110,6 +110,33 @@ test('凭据保护：桥接 state/、config.json、DSH 凭据与向上跳出的�
   assert.equal(protectedFileReason({ name: 'read', arguments: { file_path: 'C:/proj/a.txt' } }), undefined);
 });
 
+// DSH 0.2.2 新增 apply_patch：路径写在补丁正文里，不在 file_path 之类的参数上
+const patchFor = (p) => ({ input: `*** Begin Patch\n*** Update File: ${p}\n@@\n-a\n+b\n*** End Patch` });
+
+test('apply_patch（DSH 0.2.2）：凭据保护能从补丁正文里认出路径；L2 仍要审批；群友和只读会话都拒绝', async () => {
+  const { patchPaths, protectedFileReason } = await import(ppUrl);
+  assert.deepEqual(patchPaths({ input: '*** Begin Patch\n*** Add File: a.txt\n+x\n*** Update File: b/c.md\n*** Move to: d.md\n*** Delete File: e.txt\n*** End Patch' }), ['a.txt', 'b/c.md', 'd.md', 'e.txt']);
+  assert.deepEqual(patchPaths(JSON.stringify(patchFor('x.txt'))), ['x.txt'], '参数是 JSON 字符串时也能解析');
+  assert.ok(protectedFileReason({ name: 'apply_patch', arguments: patchFor(path.join(root, 'config.json')) }), '补丁改 config.json 要拒绝');
+  assert.ok(protectedFileReason({ name: 'apply_patch', arguments: { input: '*** Begin Patch\n*** Update File: notes.md\n*** Move to: ../../state/console-token\n*** End Patch' } }), '移动到凭据位置也要拒绝');
+  assert.equal(protectedFileReason({ name: 'apply_patch', arguments: patchFor('src/a.js') }), undefined);
+
+  const { decide } = await import(gateUrl);
+  assert.ok(decide({ name: 'apply_patch', arguments: patchFor(path.join(root, 'state', 'admin', 'totp.json')) }, 'L3').deny, '闸门直接拒绝，不交给 owner 判断');
+  assert.equal(decide({ name: 'apply_patch', arguments: patchFor('src/a.js') }, 'L2'), 'ask', 'L2 下比 write 保守：仍要审批');
+  assert.equal(decide({ name: 'apply_patch', arguments: patchFor('src/a.js') }, 'L3'), 'ask');
+
+  const mod = await import(guardUrl);
+  const op = makeGuard(mod, { profile: 'operator' });
+  assert.equal(typeof op.guard({ name: 'apply_patch', arguments: patchFor(path.join(root, 'state', 'console-token')) }), 'string');
+  assert.equal(op.guard({ name: 'apply_patch', arguments: patchFor('src/a.js') }), undefined, '普通补丁交给审批闸门');
+  for (const profile of [undefined, { profile: 'readonly-agent' }]) {
+    const g = makeGuard(mod, profile);
+    assert.equal(typeof g.guard({ name: 'apply_patch', arguments: patchFor('a.txt') }), 'string');
+    assert.ok(g.restricted.includes('apply_patch'));
+  }
+});
+
 test('operator 守卫：拒绝派生/编排类与凭据读取，其余交给审批闸门', async () => {
   const mod = await import(guardUrl);
   const { guard, restricted } = makeGuard(mod, { profile: 'operator' });

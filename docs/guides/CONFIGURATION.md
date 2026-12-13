@@ -134,11 +134,11 @@ TOTP 秘密**不在** `config.json` 里：用 `npm run admin:totp-setup` 写入 
 | `qzoneComment` | `qq_qzone_comment` | 评论说说。⚠️ 空间评论发出后没有接口能删 |
 | `qzoneLike` | `qq_qzone_like` | 点赞 / 取消赞 |
 | `qzoneRead` | `qq_qzone_list` / `qq_qzone_feeds` / `qq_my_profile` | 只读 |
-| `setSignature` / `setNickname` | `qq_set_signature` / `qq_set_nickname` | 改签名 / 昵称；改之前存下旧值，控制台可一键改回 |
+| `setSignature` / `setNickname` | `qq_set_signature` / `qq_set_nickname` | 改签名 / 昵称；改之前存下旧值，控制台可一键改回。⚠️ 改签名时 QQ 会把新签名**自动同步成一条好友可见的说说**（QQ 自己的行为，接口关不掉，改回签名也不会删掉它）；确认预览里会提示，不想要就去空间手动删 |
 | `setOnlineStatus` / `setInputStatus` | `qq_set_online_status` / `qq_set_input_status` | 在线状态 / 「正在输入」（只对管理员显示） |
 | `speak` | `qq_speak` | 云语音（Edge TTS）。⚠️ 要念的文字会发给微软的服务器；需要本机 `python -m pip install --upgrade edge-tts`（≥ 7.3，旧版会一直 403）。可用 `socialV2.voice.ttsVoice` 设默认音色、`EDGE_TTS_CMD` 指定命令 |
 
-除 `recall` 和 `speak` 外，这些操作**只在管理员本人的私聊里**能用：桥接按会话令牌认人，群里谁叫 AI 做都会被拒，这一条没有开关。这些是 NapCat 的扩展接口（已对照 NapCat 源码核对动作名和参数）：发说说、删说说、签名、昵称、在线状态、正在输入在 NapCat 4.18.38 上就有；**读说说 / 读动态 / 点赞 / 评论要更新版的 NapCat**（上游 main 已有，4.18.38 还没有，调用会报「不支持」）。SnowLuma 不一定有。
+除 `recall` 和 `speak` 外，这些操作**只在管理员本人的私聊里**能用：桥接按会话令牌认人，群里谁叫 AI 做都会被拒，这一条没有开关。这些是 NapCat 的扩展接口（已对照 NapCat 源码核对动作名和参数）：发说说、删说说、签名、昵称、在线状态、正在输入在 NapCat 4.18.38 上就有；**读说说 / 读动态 / 点赞 / 评论要 NapCat 4.18.42 或更新**（4.18.38 还没有，调用会报「不支持」；4.18.42 已在 macOS 上实测）。SnowLuma（v2.3.4 起）这些接口和参数都对得上（已对照源码，尚未实测）。
 
 `socialV2.account`（控制台「二代仿真 → 账号门面操作」可改）：
 

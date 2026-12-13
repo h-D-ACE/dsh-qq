@@ -78,6 +78,9 @@ test('① 模块：校验、确认矩阵、确认码、额度、记录、门面�
   // 实测发现：「仅对我可见」模型会选 16 + 管理员 QQ，预览必须写明是哪些人
   const only = validateAccountAction('post', { content: 'a', ugc_right: 16, target_uins: ['10001'] }, acct);
   assert.match(buildConfirmText({ action: 'post', params: only.params, code: '123456', ttlSeconds: 600, trigger: 'owner' }), /部分好友可见：10001/);
+  // 实测发现：改签名时 QQ 会自动同步一条好友可见的说说，预览要提示
+  assert.match(buildConfirmText({ action: 'signature', params: { signature: '新' }, code: '123456', ttlSeconds: 600, trigger: 'owner' }), /同步成一条好友可见的说说/);
+  assert.doesNotMatch(buildConfirmText({ action: 'nickname', params: { nickname: '新' }, code: '123456', ttlSeconds: 600, trigger: 'owner' }), /同步成/);
   assert.equal(validateAccountAction('post', { content: 'a', ugc_right: 1 }, normalizeAccountConfig({ allowPublic: false })).ok, false);
   for (const img of ['/etc/passwd', 'C:\\Users\\x\\a.png', 'file:///a.png', 'http://example.com/a.png', 'https://127.0.0.1/a.png', 'https://localhost/a.png', 'https://[::1]/a.png']) {
     assert.equal(validateAccountAction('post', { content: 'a', images: [img] }, acct).ok, false, `配图「${img}」应被拒`);

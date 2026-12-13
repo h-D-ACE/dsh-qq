@@ -246,6 +246,8 @@ export function buildConfirmText({ action, params, code, ttlSeconds, trigger, dr
   if (draft != null && draft !== actionText(action, params)) lines.push(`（按门面人格改写过，原稿：${draft}）`);
   lines.push(trigger === 'owner' ? '来源：你刚才在私聊里的要求。' : '来源：AI 自己主动发起（不是你刚发消息叫它做的）。');
   if (action === 'comment') lines.push('⚠️ 空间评论发出后没有接口能删，只能你自己在手机上删。');
+  // 实测（NapCat 4.18.42）：改签名时 QQ 会把新签名自动同步成一条好友可见的说说，接口没有关掉同步的参数
+  if (action === 'signature') lines.push('⚠️ QQ 会把新签名同步成一条好友可见的说说（QQ 自己的行为，关不掉）；不想要的话，改完去空间删掉那条。');
   lines.push(`确认请回复「确认 ${code}」，不要请回复「取消 ${code}」；${Math.round(ttlSeconds / 60)} 分钟内有效。`);
   return lines.join('\n');
 }

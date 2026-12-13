@@ -94,6 +94,20 @@ export const inject = ['tools']
  *      · `plugin_manager`（安装/卸载/启停插件，内部会 spawn pnpm）
  *   ④ 无人值守的自我调度（`dsh-schedule`，0.2.0 起是可选 bundle）：
  *      · `schedule_create` / `schedule_list` / `schedule_update` / `schedule_delete`
+ *
+ * 2026-11-18 针对 DSH 0.2.2-rc.3（桌面版 app.asar）重新对账，对照 npm 的 0.2.1-rc.3：
+ *   · 新增工具名 8 个，逐条判定后全部补进名单（都不在 QQ preset 里，列进来是回归网）：
+ *      - `apply_patch`（dsh-tool-fs，和 write/edit 同包：一次补丁可增、改、删、移多个文件）；
+ *      - `office_render` / `office_convert` / `office_recalculate`（dsh-tool-office，读写本地 Office 文件、
+ *        调 LibreOffice；只在 DSH 自带的 standard / ptc preset 里挂）；
+ *      - `schedule_edit` / `schedule_view`（dsh-schedule 的新名字）；
+ *      - `user_terminal_list` / `user_terminal_read`（dsh-terminal-panel：读**用户自己终端**的内容；
+ *        在实验性终端 bundle 里，默认不启用）。
+ *   · 同一个实验性终端 bundle 里的 `terminal_*`（dsh-tool-terminal：开终端、往里**发命令**）早就存在、
+ *     一直没进名单，这轮一并补上。
+ *   · 从 DSH 里消失的旧名字：`spawn_teammate`、`schedule_update`、`schedule_delete`（0.2.2 起没有）、
+ *     `subagent_codex`、`subagent_claude_code`（0.2.1 起没有）。仍支持 0.2.0 / 0.2.1，所以**保留**；
+ *     test-preset-local-tools.mjs 把它们记为「只在较旧版本里存在」，不当成拼错的假名。
  */
 const LOCAL_EXECUTION_TOOLS = [
   // shell / 进程
@@ -127,6 +141,12 @@ const LOCAL_EXECUTION_TOOLS = [
   'plugin_manager',
   //   ④ 无人值守的自我调度
   'schedule_create', 'schedule_list', 'schedule_update', 'schedule_delete',
+  // 0.2.2 新增对账（见上方长注释）
+  'apply_patch',
+  'office_render', 'office_convert', 'office_recalculate',
+  'schedule_edit', 'schedule_view',
+  'user_terminal_list', 'user_terminal_read',
+  'terminal_open', 'terminal_send', 'terminal_read', 'terminal_list', 'terminal_signal', 'terminal_close',
   // 已装但当前未进 bundles 的插件（一旦加回就是新口子）
   'dev_mode_set', 'dev_mode_status', 'dev_mode_subagent',
 ]
@@ -195,7 +215,7 @@ export const OPERATOR_DENY_TOOLS = Object.freeze([
   'send_message', 'interrupt_agent', 'list_agents', 'spawn_teammate',
   'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update',
   'workflow', 'ralph', 'plugin_manager', 'load_workspace_dependencies',
-  'schedule_create', 'schedule_list', 'schedule_update', 'schedule_delete',
+  'schedule_create', 'schedule_list', 'schedule_update', 'schedule_delete', 'schedule_edit', 'schedule_view',
   'cordis_inspect_list', 'cordis_inspect_query',
   'list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource',
   'dsh_snapshot', 'dsh_rollback', 'incident_resolved',
@@ -214,7 +234,7 @@ export function apply(ctx, config = {}) {
       const name = exec?.name
       if (typeof name !== 'string' || name.length === 0) return '工具名无效，已拒绝'
       if (OPERATOR_DENY_TOOLS.includes(name) || /^dev_/.test(name)) return `工具 "${name}" 不允许在运维 Agent 中使用（派生 agent / 编排 / 插件 / 调度类）`
-      if (['read', 'read_image', 'glob', 'grep', 'write', 'edit', 'str_replace_editor'].includes(name)) return protectedFileReason(exec)
+      if (['read', 'read_image', 'glob', 'grep', 'write', 'edit', 'str_replace_editor', 'apply_patch'].includes(name)) return protectedFileReason(exec)
       return undefined
     })
     return
